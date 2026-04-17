@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Financial risk — first fold preview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @font-face {
+        font-family: "Euclid Circular B";
+        src: url("/fonts/EuclidCircularB-Regular.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Euclid Circular B";
+        src: url("/fonts/EuclidCircularB-Medium.woff2") format("woff2");
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Euclid Circular B";
+        src: url("/fonts/EuclidCircularB-Semibold.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Euclid Circular B";
+        src: url("/fonts/EuclidCircularB-Bold.woff2") format("woff2");
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --bg: #f5f3ff;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #5c5869;
+        --border: #e4dff5;
+        --radius: 16px;
+        --shadow: 0 1px 2px rgb(91 33 182 / 0.05), 0 8px 24px rgb(91 33 182 / 0.06);
+        font-family: "Euclid Circular B", "Plus Jakarta Sans", system-ui, sans-serif;
+        line-height: 1.45;
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        color: var(--text);
+        display: flex;
+        justify-content: center;
+        padding: 24px 16px 48px;
+        background-color: #faf8ff;
+        background-image: linear-gradient(
+          165deg,
+          #ede9fe 0%,
+          #f5f3ff 24%,
+          #faf8ff 52%,
+          #ffffff 78%,
+          #ffffff 100%
+        );
+      }
+      .firstFold {
+        width: 100%;
+        max-width: 420px;
+        background: var(--surface);
+        border-radius: calc(var(--radius) + 4px);
+        box-shadow: var(--shadow);
+        padding: 26px 22px 24px;
+        border: 1px solid var(--border);
+      }
+      .firstFold__header {
+        margin-bottom: 18px;
+      }
+      .firstFold__title {
+        margin: 0 0 8px;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: var(--text);
+      }
+      .firstFold__subhead {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .riskCard {
+        border-radius: var(--radius);
+        padding: 18px 16px 16px;
+        margin-bottom: 18px;
+        border: 1px solid var(--border);
+        background: #ffffff;
+      }
+      .riskCard--high {
+        border-color: #c4b5fd;
+        box-shadow: 0 4px 20px rgb(91 33 182 / 0.09);
+      }
+      .riskCard--moderate {
+        border-color: var(--border);
+        box-shadow: 0 4px 18px rgb(91 33 182 / 0.07);
+      }
+      .riskCard--low {
+        border-color: var(--border);
+        box-shadow: 0 4px 16px rgb(22 101 52 / 0.1);
+      }
+      .factStack {
+        border: none;
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: #faf8ff;
+      }
+      .factStack--inCard {
+        margin: 0 0 18px;
+      }
+      .factStack__line {
+        margin: 0;
+        padding: 8px 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--text);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .factStack__line:first-child {
+        padding-top: 0;
+      }
+      .factStack__line:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .factStack__label {
+        flex-shrink: 0;
+        font-weight: 600;
+        color: var(--muted);
+        text-align: left;
+      }
+      .factStack__value {
+        min-width: 0;
+        font-weight: 600;
+        color: var(--text);
+        text-align: right;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .riskCard__tiles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .riskCard__riskTile {
+        position: relative;
+        border-radius: 12px;
+        padding: 12px 12px 14px;
+        min-height: 88px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        color: #ffffff;
+      }
+      .riskCard--high .riskCard__riskTile {
+        background: linear-gradient(145deg, #fca5a5 0%, #f87171 38%, #dc2626 100%);
+      }
+      .riskCard--moderate .riskCard__riskTile {
+        background: linear-gradient(145deg, #fdba74 0%, #fb923c 42%, #ea580c 100%);
+      }
+      .riskCard--low .riskCard__riskTile {
+        background: linear-gradient(145deg, #4ade80 0%, #22c55e 42%, #15803d 100%);
+      }
+      .riskCard__riskLabel {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.95;
+      }
+      .riskCard__riskWord {
+        margin: 6px 0 0;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        line-height: 1.05;
+      }
+      .riskCard__gapTile {
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        padding: 12px 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        min-height: 88px;
+      }
+      .riskCard--high .riskCard__gapTile {
+        background: #fef2f2;
+        border-color: #fecaca;
+      }
+      .riskCard--moderate .riskCard__gapTile {
+        background: #fffaf5;
+        border-color: #ffe4d4;
+      }
+      .riskCard--low .riskCard__gapTile {
+        background: #ecfdf5;
+        border-color: #86efac;
+      }
+      .riskCard__gapLabel {
+        margin: 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .riskCard__gapAmt {
+        margin: 6px 0 0;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        color: #dc2626;
+      }
+      .riskCard--high .riskCard__gapAmt {
+        color: #dc2626;
+      }
+      .riskCard--moderate .riskCard__gapAmt {
+        color: #f97316;
+      }
+      .riskCard--low .riskCard__gapAmt {
+        color: #166534;
+      }
+      .riskCard__insight {
+        display: flex;
+        gap: 12px;
+        align-items: stretch;
+        margin-bottom: 14px;
+      }
+      .riskCard__insightBar {
+        width: 4px;
+        flex-shrink: 0;
+        border-radius: 4px;
+        background: #dc2626;
+      }
+      .riskCard--high .riskCard__insightBar {
+        background: #ef4444;
+      }
+      .riskCard--moderate .riskCard__insightBar {
+        background: #f97316;
+      }
+      .riskCard--low .riskCard__insightBar {
+        background: #22c55e;
+      }
+      .riskCard__insightText {
+        margin: 0;
+        flex: 1;
+        font-size: 14px;
+        line-height: 1.5;
+        font-weight: 500;
+        color: var(--text);
+      }
+      .riskCard__footer {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+      .riskCard__footerIcon {
+        flex-shrink: 0;
+        color: #94a3b8;
+      }
+      .analysisCard {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 16px 18px;
+        margin-bottom: 16px;
+        background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
+      }
+      .analysisCard__title {
+        margin: 0 0 16px;
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        line-height: 1.3;
+      }
+      .analysisCard__headingIcon {
+        flex-shrink: 0;
+      }
+      .analysisCard__headingIcon--badge {
+        display: block;
+      }
+      .analysisCard__titleText {
+        flex: 1;
+        min-width: 0;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px;
+        align-items: stretch;
+        margin-bottom: 16px;
+      }
+      .compare__col {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .compare__label {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--muted);
+        white-space: nowrap;
+        text-align: left;
+        line-height: 1.25;
+      }
+      .compare__value {
+        width: 100%;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        text-align: left;
+        white-space: nowrap;
+        line-height: 1.2;
+      }
+      .compare__value--emphasis {
+        color: #212121;
+      }
+      .analysisCard--high .compare__col:first-of-type .compare__value {
+        color: #dc2626;
+      }
+      .compare__divider {
+        width: 1px;
+        align-self: stretch;
+        background: var(--border);
+        margin-top: 0;
+      }
+      .meter {
+        height: 10px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: hidden;
+        margin-bottom: 16px;
+      }
+      .meterFill {
+        height: 100%;
+        width: 20%;
+        border-radius: 999px;
+      }
+      .analysisCard--high .meterFill {
+        background: linear-gradient(90deg, #fca5a5, #ef4444);
+      }
+      .shortfall {
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .analysisCard--high .shortfall {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+      }
+      .shortfall .sl {
+        margin: 0 0 2px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .analysisCard--high .shortfall .sl {
+        color: #b91c1c;
+      }
+      .shortfall .amt {
+        margin: 0 0 8px;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .analysisCard--high .shortfall .amt {
+        color: #dc2626;
+      }
+      .shortfall ul {
+        margin: 0;
+        padding-left: 1.2em;
+        list-style-type: disc;
+        list-style-position: outside;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .analysisCard--high .shortfall ul {
+        color: #7f1d1d;
+      }
+      .shortfall li {
+        margin: 0 0 6px;
+        padding-left: 0.15em;
+      }
+      .shortfall li::marker {
+        font-size: 0.85em;
+      }
+      .analysisCard--high .shortfall li::marker {
+        color: #ef4444;
+      }
+      .shortfall li:last-child {
+        margin-bottom: 0;
+      }
+      .trust {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .trust button {
+        padding: 0;
+        border: none;
+        background: none;
+        color: #6d28d9;
+        font: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+      .trust button:hover {
+        color: #5b21b6;
+      }
+    </style>
+  </head>
+  <body>
+    <article class="firstFold" aria-labelledby="results-heading">
+      <header class="firstFold__header">
+        <h1 id="results-heading" class="firstFold__title">
+          Your Family Financial Risk Report
+        </h1>
+        <p class="firstFold__subhead">
+          Here&#8217;s where you stand in case of an unexpected medical emergency
+          or job loss.
+        </p>
+      </header>
+
+      <div
+        class="riskCard riskCard--high"
+        aria-label="Coverage gap ₹20,00,000. Financial risk HIGH."
+      >
+        <div class="factStack factStack--inCard">
+          <p class="factStack__line">
+            <span class="factStack__label">Family:</span>
+            <span class="factStack__value">
+              4 members (you, spouse, 2 children)</span>
+          </p>
+          <p class="factStack__line">
+            <span class="factStack__label">Current coverage:</span>
+            <span class="factStack__value"> ₹5,00,000</span>
+          </p>
+          <p class="factStack__line">
+            <span class="factStack__label">Recommended coverage:</span>
+            <span class="factStack__value"> ₹25,00,000</span>
+          </p>
+        </div>
+
+        <div class="riskCard__tiles">
+          <div class="riskCard__gapTile">
+            <p class="riskCard__gapLabel">Coverage gap</p>
+            <p class="riskCard__gapAmt">₹20L</p>
+          </div>
+          <div class="riskCard__riskTile">
+            <p class="riskCard__riskLabel">Financial risk</p>
+            <p class="riskCard__riskWord">HIGH</p>
+          </div>
+        </div>
+
+        <div class="riskCard__insight">
+          <span class="riskCard__insightBar" aria-hidden="true"></span>
+          <p class="riskCard__insightText">
+            In Mumbai, a big hospital bill can outrun your current cover. Closing
+            the gap matters most if corporate cover ever stops.
+          </p>
+        </div>
+
+        <p class="riskCard__footer">
+          <svg
+            class="riskCard__footerIcon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              fill="currentColor"
+              d="M12 2l8 3v6c0 5-3.4 9.5-8 11-4.6-1.5-8-6-8-11V5l8-3z"
+            />
+          </svg>
+          <span>FINANCIAL RISK CHECK</span>
+        </p>
+      </div>
+
+      <!-- Static high-only preview; app uses analysisCard--{high,moderate,low} -->
+      <section class="analysisCard analysisCard--high" aria-labelledby="analysis-h">
+        <h2 id="analysis-h" class="analysisCard__title">
+          <svg
+            class="analysisCard__headingIcon analysisCard__headingIcon--badge"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="analysisBadgeRim-preview" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f8fafc" />
+                <stop offset="100%" stop-color="#94a3b8" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="12"
+              cy="12"
+              r="10"
+              fill="#ffffff"
+              stroke="url(#analysisBadgeRim-preview)"
+              stroke-width="1.65"
+            />
+            <path fill="#7c3aed" d="M11 7h2v4h4v2h-4v4h-2v-4H7v-2h4V7z" />
+          </svg>
+          <span class="analysisCard__titleText">Health coverage analysis</span>
+        </h2>
+        <div class="compare">
+          <div class="compare__col">
+            <span class="compare__label">Current coverage</span>
+            <span class="compare__value">₹5,00,000</span>
+          </div>
+          <div class="compare__divider" aria-hidden="true"></div>
+          <div class="compare__col">
+            <span class="compare__label">Recommended coverage</span>
+            <span class="compare__value compare__value--emphasis">₹25,00,000</span>
+          </div>
+        </div>
+        <div
+          class="meter"
+          role="img"
+          aria-label="Current coverage is about 20% of recommended coverage."
+        >
+          <div class="meterFill"></div>
+        </div>
+        <div class="shortfall">
+          <p class="sl">Estimated coverage gap</p>
+          <p class="amt">₹20,00,000</p>
+          <ul>
+            <li>₹5L leaves you under-protected for large hospital bills.</li>
+            <li>
+              A single major treatment can result in high out-of-pocket expenses.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <p class="trust">
+        Estimates use your inputs and typical costs in Mumbai.
+        <button type="button">How we calculated this</button>
+      </p>
+    </article>
+  </body>
+</html>

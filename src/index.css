@@ -1,0 +1,118 @@
+/* Licensed Euclid Circular B .woff2 files from ACKO / Swiss Typefaces → public/fonts/
+   Expected names (adjust src if your export differs): Regular 400, Medium 500, Semibold 600, Bold 700 */
+@font-face {
+  font-family: "Euclid Circular B";
+  src: url("/fonts/EuclidCircularB-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Euclid Circular B";
+  src: url("/fonts/EuclidCircularB-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Euclid Circular B";
+  src: url("/fonts/EuclidCircularB-Semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Euclid Circular B";
+  src: url("/fonts/EuclidCircularB-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f5f3ff;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #5c5869;
+  --border: #e4dff5;
+  --accent-purple: #6d28d9;
+  --accent-purple-hover: #5b21b6;
+  --accent-high: #c2410c;
+  --accent-high-bg: #fff7ed;
+  --accent-high-border: #fed7aa;
+  --accent: #0d9488;
+  --accent-soft: #ecfdf5;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgb(91 33 182 / 0.05), 0 8px 24px rgb(91 33 182 / 0.06);
+  font-family: "Euclid Circular B", "Plus Jakarta Sans", system-ui, -apple-system,
+    sans-serif;
+  line-height: 1.45;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--text);
+  background-color: #faf8ff;
+  background-image: linear-gradient(
+    165deg,
+    #ede9fe 0%,
+    #f5f3ff 24%,
+    #faf8ff 52%,
+    #ffffff 78%,
+    #ffffff 100%
+  );
+}
+
+.appShell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 24px 16px 48px;
+}
+
+.riskPreviewDots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0 8px;
+}
+
+.riskPreviewDots__btn {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgb(167 139 250 / 0.45);
+  cursor: pointer;
+  transition:
+    width 0.2s ease,
+    background 0.2s ease;
+}
+
+.riskPreviewDots__btn.is-active {
+  width: 22px;
+  background: #6d28d9;
+}
+
+.riskPreviewDots__btn:focus-visible {
+  outline: 2px solid #6d28d9;
+  outline-offset: 3px;
+}
