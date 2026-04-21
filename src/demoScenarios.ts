@@ -4,33 +4,18 @@ import type { ResultsFirstFoldProps } from "./components/ResultsFirstFold";
 export const RISK_DEMO_SCENARIOS: ResultsFirstFoldProps[] = [
   {
     riskLevel: "high",
-    familySizeLabel: "4 members (you, spouse, 2 children)",
-    cityLabel: "Mumbai",
-    heroKind: "health",
-    currentCoverageInr: 5_00_000,
-    recommendedCoverageInr: 25_00_000,
-    primaryDriver:
-      "In Mumbai, a big hospital bill can outrun your current cover. Closing the gap matters most if corporate cover ever stops.",
+    healthCoverage: { current: 5_00_000, recommended: 25_00_000 },
+    lifeCoverage: { current: 10_00_000, recommended: 30_00_000 },
   },
   {
     riskLevel: "moderate",
-    familySizeLabel: "4 members (you, spouse, 2 children)",
-    cityLabel: "Mumbai",
-    heroKind: "health",
-    currentCoverageInr: 15_00_000,
-    recommendedCoverageInr: 25_00_000,
-    primaryDriver:
-      "You are closer to the recommended cover, but a gap remains if premiums rise or your employer reduces benefits.",
+    healthCoverage: { current: 15_00_000, recommended: 25_00_000 },
+    lifeCoverage: { current: 35_00_000, recommended: 50_00_000 },
   },
   {
     riskLevel: "low",
-    familySizeLabel: "4 members (you, spouse, 2 children)",
-    cityLabel: "Mumbai",
-    heroKind: "health",
-    currentCoverageInr: 25_00_000,
-    recommendedCoverageInr: 25_00_000,
-    primaryDriver:
-      "You meet the recommended cover for your profile. Revisit after major life changes so cover keeps pace with costs.",
+    healthCoverage: { current: 25_00_000, recommended: 25_00_000 },
+    lifeCoverage: { current: 1_00_00_000, recommended: 1_00_00_000 },
   },
 ];
 

@@ -1,0 +1,13 @@
+{
+  "name": "Financial Risk Calculator",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": {
+      "label": "Vite dev server",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "npm install --no-fund --no-audit",
+  "remoteUser": "node"
+}

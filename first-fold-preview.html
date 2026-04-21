@@ -126,9 +126,80 @@
         border-radius: 12px;
         padding: 12px 14px;
         background: #faf8ff;
+        overflow: hidden;
       }
       .factStack--inCard {
-        margin: 0 0 18px;
+        margin: 0 0 16px;
+      }
+      .riskCard__riskLine {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.5;
+        color: var(--text);
+        overflow-x: auto;
+        overflow-y: hidden;
+        max-width: 100%;
+      }
+      .riskCard__riskLineRun {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      .riskCard__riskChip {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        vertical-align: middle;
+        padding: 7px 16px 8px;
+        width: 9rem;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        line-height: 1.15;
+        text-align: center;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 2px 10px rgb(15 23 42 / 0.1);
+      }
+      .riskCard__riskChip--high {
+        background: linear-gradient(180deg, #fef2f2 0%, #fecaca 100%);
+        border: 1.5px solid #ef4444;
+        color: #991b1b;
+      }
+      .riskCard__riskChip--moderate {
+        background: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%);
+        border: 1.5px solid #ea580c;
+        color: #9a3412;
+      }
+      .riskCard__riskChip--low {
+        background: linear-gradient(180deg, #ecfdf5 0%, #bbf7d0 100%);
+        border: 1.5px solid #22c55e;
+        color: #14532d;
+      }
+      .riskCard__coverageChart {
+        margin: 0 0 12px;
+        padding: 12px 14px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+      }
+      .riskCard__coverageChart--high {
+        border-color: #e9d5ff;
+      }
+      .riskCard__coverageChart--moderate {
+        border-color: #fed7aa;
+      }
+      .riskCard__coverageChart--low {
+        border-color: #bbf7d0;
+      }
+      .riskCard__coverageChartSvg {
+        display: block;
+        max-height: 158px;
       }
       .factStack__line {
         margin: 0;
@@ -162,93 +233,6 @@
         text-align: right;
         overflow-wrap: anywhere;
         word-break: break-word;
-      }
-      .riskCard__tiles {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-bottom: 16px;
-      }
-      .riskCard__riskTile {
-        position: relative;
-        border-radius: 12px;
-        padding: 12px 12px 14px;
-        min-height: 88px;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-start;
-        color: #ffffff;
-      }
-      .riskCard--high .riskCard__riskTile {
-        background: linear-gradient(145deg, #fca5a5 0%, #f87171 38%, #dc2626 100%);
-      }
-      .riskCard--moderate .riskCard__riskTile {
-        background: linear-gradient(145deg, #fdba74 0%, #fb923c 42%, #ea580c 100%);
-      }
-      .riskCard--low .riskCard__riskTile {
-        background: linear-gradient(145deg, #4ade80 0%, #22c55e 42%, #15803d 100%);
-      }
-      .riskCard__riskLabel {
-        margin: 0;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        opacity: 0.95;
-      }
-      .riskCard__riskWord {
-        margin: 6px 0 0;
-        font-size: 22px;
-        font-weight: 800;
-        letter-spacing: 0.02em;
-        line-height: 1.05;
-      }
-      .riskCard__gapTile {
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
-        padding: 12px 12px 14px;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-start;
-        min-height: 88px;
-      }
-      .riskCard--high .riskCard__gapTile {
-        background: #fef2f2;
-        border-color: #fecaca;
-      }
-      .riskCard--moderate .riskCard__gapTile {
-        background: #fffaf5;
-        border-color: #ffe4d4;
-      }
-      .riskCard--low .riskCard__gapTile {
-        background: #ecfdf5;
-        border-color: #86efac;
-      }
-      .riskCard__gapLabel {
-        margin: 0;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .riskCard__gapAmt {
-        margin: 6px 0 0;
-        font-size: 22px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        line-height: 1.05;
-        color: #dc2626;
-      }
-      .riskCard--high .riskCard__gapAmt {
-        color: #dc2626;
-      }
-      .riskCard--moderate .riskCard__gapAmt {
-        color: #f97316;
-      }
-      .riskCard--low .riskCard__gapAmt {
-        color: #166534;
       }
       .riskCard__insight {
         display: flex;
@@ -458,7 +442,7 @@
     <article class="firstFold" aria-labelledby="results-heading">
       <header class="firstFold__header">
         <h1 id="results-heading" class="firstFold__title">
-          Your Family Financial Risk Report
+          Financial risk report
         </h1>
         <p class="firstFold__subhead">
           Here&#8217;s where you stand in case of an unexpected medical emergency
@@ -468,8 +452,119 @@
 
       <div
         class="riskCard riskCard--high"
-        aria-label="Coverage gap ₹20,00,000. Financial risk HIGH."
+        aria-label="Financial risk HIGH. Coverage gap ₹20,00,000."
       >
+        <p class="riskCard__riskLine">
+          <span class="riskCard__riskLineRun">
+            Your family&#8217;s financial risk is
+            <span class="riskCard__riskChip riskCard__riskChip--high">HIGH</span>
+          </span>
+        </p>
+
+        <div class="riskCard__coverageChart riskCard__coverageChart--high">
+          <svg
+            class="riskCard__coverageChartSvg"
+            viewBox="0 0 360 158"
+            width="100%"
+            height="158"
+            role="img"
+            aria-label="Chart showing current ₹5,00,000, recommended ₹25,00,000, gap ₹20,00,000."
+          >
+            <line x1="40" y1="74.4" x2="318" y2="74.4" stroke="#f1f5f9" stroke-width="1" />
+            <line x1="40" y1="88.8" x2="318" y2="88.8" stroke="#f1f5f9" stroke-width="1" />
+            <line x1="40" y1="103.2" x2="318" y2="103.2" stroke="#f1f5f9" stroke-width="1" />
+            <line x1="40" y1="117.6" x2="318" y2="117.6" stroke="#f1f5f9" stroke-width="1" />
+            <polygon
+              points="40,117.6 318,117.6 318,60"
+              fill="rgb(254 202 202 / 0.55)"
+            />
+            <line
+              x1="40"
+              y1="117.6"
+              x2="318"
+              y2="117.6"
+              stroke="#16a34a"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+            <line
+              x1="40"
+              y1="117.6"
+              x2="318"
+              y2="60"
+              stroke="#2563eb"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-dasharray="7 5"
+            />
+            <circle cx="318" cy="117.6" r="5" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
+            <circle cx="318" cy="60" r="5" fill="#2563eb" stroke="#ffffff" stroke-width="2" />
+            <rect
+              x="218"
+              y="128"
+              width="92"
+              height="22"
+              rx="11"
+              fill="#ecfdf5"
+              stroke="#86efac"
+              stroke-width="1"
+            />
+            <text
+              x="264"
+              y="143"
+              text-anchor="middle"
+              fill="#14532d"
+              font-size="9"
+              font-weight="700"
+              font-family="system-ui, sans-serif"
+            >
+              Current: ₹5L
+            </text>
+            <rect
+              x="208"
+              y="26"
+              width="112"
+              height="22"
+              rx="11"
+              fill="#eff6ff"
+              stroke="#93c5fd"
+              stroke-width="1"
+            />
+            <text
+              x="264"
+              y="41"
+              text-anchor="middle"
+              fill="#1e3a8a"
+              font-size="9"
+              font-weight="700"
+              font-family="system-ui, sans-serif"
+            >
+              Recommended: ₹25L
+            </text>
+            <rect
+              x="144"
+              y="84"
+              width="96"
+              height="22"
+              rx="11"
+              fill="#ffe4e6"
+              stroke="#fda4af"
+              stroke-width="1"
+            />
+            <text
+              x="192"
+              y="99"
+              text-anchor="middle"
+              fill="#9f1239"
+              font-size="9"
+              font-weight="700"
+              font-family="system-ui, sans-serif"
+            >
+              Coverage gap: ₹20L
+            </text>
+          </svg>
+        </div>
+
         <div class="factStack factStack--inCard">
           <p class="factStack__line">
             <span class="factStack__label">Family:</span>
@@ -478,23 +573,16 @@
           </p>
           <p class="factStack__line">
             <span class="factStack__label">Current coverage:</span>
-            <span class="factStack__value"> ₹5,00,000</span>
+            <span class="factStack__value">₹5,00,000</span>
           </p>
           <p class="factStack__line">
             <span class="factStack__label">Recommended coverage:</span>
-            <span class="factStack__value"> ₹25,00,000</span>
+            <span class="factStack__value">₹25,00,000</span>
           </p>
-        </div>
-
-        <div class="riskCard__tiles">
-          <div class="riskCard__gapTile">
-            <p class="riskCard__gapLabel">Coverage gap</p>
-            <p class="riskCard__gapAmt">₹20L</p>
-          </div>
-          <div class="riskCard__riskTile">
-            <p class="riskCard__riskLabel">Financial risk</p>
-            <p class="riskCard__riskWord">HIGH</p>
-          </div>
+          <p class="factStack__line">
+            <span class="factStack__label">Coverage gap:</span>
+            <span class="factStack__value">₹20,00,000</span>
+          </p>
         </div>
 
         <div class="riskCard__insight">

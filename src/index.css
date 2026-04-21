@@ -1,5 +1,4 @@
-/* Licensed Euclid Circular B .woff2 files from ACKO / Swiss Typefaces → public/fonts/
-   Expected names (adjust src if your export differs): Regular 400, Medium 500, Semibold 600, Bold 700 */
+/* Licensed Euclid Circular B .woff2 files from ACKO / Swiss Typefaces → public/fonts/ */
 @font-face {
   font-family: "Euclid Circular B";
   src: url("/fonts/EuclidCircularB-Regular.woff2") format("woff2");
@@ -32,24 +31,60 @@
   font-display: swap;
 }
 
+/* ACKO Light semantic tokens (see Skill Files/Foundation/foundation/themes/acko-light.mdc) */
 :root {
   color-scheme: light;
-  --bg: #f5f3ff;
-  --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #5c5869;
-  --border: #e4dff5;
-  --accent-purple: #6d28d9;
-  --accent-purple-hover: #5b21b6;
-  --accent-high: #c2410c;
-  --accent-high-bg: #fff7ed;
-  --accent-high-border: #fed7aa;
-  --accent: #0d9488;
-  --accent-soft: #ecfdf5;
-  --radius: 16px;
-  --shadow: 0 1px 2px rgb(91 33 182 / 0.05), 0 8px 24px rgb(91 33 182 / 0.06);
-  font-family: "Euclid Circular B", "Plus Jakarta Sans", system-ui, -apple-system,
-    sans-serif;
+  --color-primary: #6841e6;
+  --color-primary-hover: #5a31d4;
+  --color-on-primary: #ffffff;
+  --color-text-primary: #0a0a0a;
+  --color-text-default: #141414;
+  --color-text-secondary: #605f63;
+  --color-text-brand: #6841e6;
+  --color-border: #b7b7b8;
+  --color-border-subtle: #e8e8e8;
+  --color-surface: #f5f5f5;
+  --color-card-bg: #fbfbfb;
+  /* Page background: faint purple-tinted gradient (cards use solid white) */
+  --gradient-page: linear-gradient(
+    165deg,
+    #ede9fe 0%,
+    #f3f0ff 22%,
+    #f7f5fc 50%,
+    #f0f0f2 100%
+  );
+  --color-fact-stack-bg: #e4e2ec;
+  --color-white: #ffffff;
+  --color-error: #dc2626;
+  --color-error-text: #b91c1c;
+  --color-error-subtle: #fee2e2;
+  --color-error-border: #fecaca;
+  --color-warning-text: #c2410c;
+  --color-warning-subtle: #fff7ed;
+  --color-warning-border: #fed7aa;
+  --color-success-text: #15803d;
+  --color-success-subtle: #ecfdf5;
+  --color-success-border: #86efac;
+  --radius-card: 20px;
+  --radius-inset: 12px;
+  --shadow-card: 0 1px 3px rgb(10 10 10 / 0.06);
+  --font-heading-md-size: 20px;
+  --font-heading-md-line: 28px;
+  --font-heading-md-weight: 600;
+  --font-body-sm-size: 14px;
+  --font-body-sm-line: 20px;
+  --font-label-md-size: 12px;
+  --font-label-md-line: 16px;
+  /* Legacy aliases used by inline styles in components */
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --surface: var(--color-white);
+  --border: var(--color-border);
+  --accent-purple: var(--color-text-brand);
+  --accent-purple-hover: var(--color-primary-hover);
+  --radius: var(--radius-inset);
+  --shadow: var(--shadow-card);
+  font-family: "Euclid Circular B", -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.45;
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
@@ -64,16 +99,10 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  color: var(--text);
-  background-color: #faf8ff;
-  background-image: linear-gradient(
-    165deg,
-    #ede9fe 0%,
-    #f5f3ff 24%,
-    #faf8ff 52%,
-    #ffffff 78%,
-    #ffffff 100%
-  );
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  background-image: var(--gradient-page);
+  background-attachment: fixed;
 }
 
 .appShell {
@@ -100,7 +129,7 @@ body {
   border-radius: 999px;
   border: none;
   padding: 0;
-  background: rgb(167 139 250 / 0.45);
+  background: rgb(104 65 230 / 0.35);
   cursor: pointer;
   transition:
     width 0.2s ease,
@@ -109,10 +138,10 @@ body {
 
 .riskPreviewDots__btn.is-active {
   width: 22px;
-  background: #6d28d9;
+  background: var(--color-primary);
 }
 
 .riskPreviewDots__btn:focus-visible {
-  outline: 2px solid #6d28d9;
+  outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }

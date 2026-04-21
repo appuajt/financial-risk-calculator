@@ -1,13 +1,14 @@
 export type RiskLevel = "high" | "moderate" | "low";
 
+export interface CoveragePair {
+  current: number;
+  recommended: number;
+}
+
 export interface ResultsFirstFoldProps {
   riskLevel: RiskLevel;
-  familySizeLabel: string;
-  cityLabel: string;
-  heroKind: "health" | "life";
-  currentCoverageInr: number;
-  recommendedCoverageInr: number;
-  primaryDriver: string;
+  healthCoverage: CoveragePair;
+  lifeCoverage: CoveragePair;
 }
 
 const inr = new Intl.NumberFormat("en-IN", {
@@ -51,482 +52,507 @@ function formatCoverageShort(amount: number): string {
   return inr.format(amount);
 }
 
-/** Shown in the coverage gap tile; zero reads as "Nil" for clarity. */
-function formatGapDisplay(amount: number): string {
-  if (amount <= 0) {
+/** Upper bound for the meter axis: at least max(current, recommended), rounded up to a readable band. */
+function scaleMaxForCoverage(current: number, recommended: number): number {
+  const raw = Math.max(current, recommended, 1);
+  const L = 1_00_000;
+  const Cr = 1_00_00_000;
+  if (raw >= Cr) {
+    return Math.ceil(raw / Cr) * Cr;
+  }
+  const lakhs = raw / L;
+  if (lakhs <= 5) {
+    return 5 * L;
+  }
+  if (lakhs <= 10) {
+    return 10 * L;
+  }
+  if (lakhs <= 25) {
+    return 25 * L;
+  }
+  if (lakhs <= 50) {
+    return 50 * L;
+  }
+  if (lakhs <= 100) {
+    return 100 * L;
+  }
+  return Math.ceil(lakhs / 50) * 50 * L;
+}
+
+/**
+ * Meter fill: current as a share of the chart max (0–maxScale), so the bar aligns with the ₹0–₹max labels.
+ * maxScale is always >= max(current, recommended).
+ */
+function meterFillPercent(current: number, maxScale: number): number {
+  if (maxScale <= 0) {
+    return 0;
+  }
+  return Math.min(100, (current / maxScale) * 100);
+}
+
+/** Full INR in shortfall blocks; zero reads as "Nil". */
+function formatGapTableValue(shortfall: number): string {
+  if (shortfall <= 0) {
     return "Nil";
   }
-  return formatCoverageShort(amount);
+  return inr.format(shortfall);
 }
 
-function FooterShield() {
-  return (
-    <svg
-      className="riskCard__footerIcon"
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      aria-hidden
-    >
-      <path
-        fill="currentColor"
-        d="M12 2l8 3v6c0 5-3.4 9.5-8 11-4.6-1.5-8-6-8-11V5l8-3z"
-      />
-    </svg>
-  );
+function shortfallForPair(pair: CoveragePair): number {
+  return Math.max(0, pair.recommended - pair.current);
 }
 
-/** Silver-rim badge with purple plus (health), or rim with document (life). */
+/** Lead-in for hero cost line: moderate is slightly softer than high. */
+function emergencyLeadCopy(level: RiskLevel): string {
+  if (level === "moderate") {
+    return "A serious health or life event could still leave you short by up to";
+  }
+  return "A medical or life emergency could cost you up to";
+}
+
+/** Section icon: PNG assets in /public/icons/. */
 function AnalysisHeadingIcon({ kind }: { kind: "health" | "life" }) {
-  const rimId = `analysisBadgeRim-${kind}`;
+  const src =
+    kind === "life" ? "/icons/life-coverage.png" : "/icons/health-coverage.png";
   return (
-    <svg
+    <img
+      src={src}
+      alt=""
       className="analysisCard__headingIcon analysisCard__headingIcon--badge"
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
       aria-hidden
-    >
-      <defs>
-        <linearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#f8fafc" />
-          <stop offset="100%" stopColor="#94a3b8" />
-        </linearGradient>
-      </defs>
-      <circle
-        cx="12"
-        cy="12"
-        r="10"
-        fill="#ffffff"
-        stroke={`url(#${rimId})`}
-        strokeWidth="1.65"
-      />
-      {kind === "life" ? (
-        <path
-          fill="#7c3aed"
-          d="M14 7H9c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9l-2-2zm0 2.5V9h1.5L14 9.5zM10 11h4v1h-4v-1zm0 2h4v1h-4v-1z"
-        />
-      ) : (
-        <path fill="#7c3aed" d="M11 7h2v4h4v2h-4v4h-2v-4H7v-2h4V7z" />
-      )}
-    </svg>
+    />
   );
 }
 
-export function ResultsFirstFold({
-  riskLevel,
-  familySizeLabel,
-  cityLabel,
-  heroKind,
-  currentCoverageInr,
-  recommendedCoverageInr,
-  primaryDriver,
-}: ResultsFirstFoldProps) {
-  const word = riskWord(riskLevel);
-  const shortfall = Math.max(0, recommendedCoverageInr - currentCoverageInr);
-  const analysisTitle =
-    heroKind === "health"
-      ? "Health coverage analysis"
-      : "Life coverage analysis";
-
-  const rec = recommendedCoverageInr;
-  const coveragePct =
-    rec > 0 ? Math.min(100, (currentCoverageInr / rec) * 100) : 0;
-
-  const currentShort = formatCoverageShort(currentCoverageInr);
-
+function AnalysisFamilyLink({ sectionTitle }: { sectionTitle: string }) {
   return (
-    <article className="firstFold" aria-labelledby="results-heading">
-      <header className="firstFold__header">
-        <h1 id="results-heading" className="firstFold__title">
-          Your Family Financial Risk Report
-        </h1>
-        <p className="firstFold__subhead">
-          Here&apos;s where you stand in case of an unexpected medical emergency
-          or job loss.
+    <button
+      type="button"
+      className="analysisCard__familyLink"
+      aria-label={`What does this mean for my family? ${sectionTitle}`}
+    >
+      <span className="analysisCard__familyLinkLabel">
+        What does this mean for my family?
+      </span>
+      <span className="analysisCard__familyLinkChev" aria-hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M9 6l6 6-6 6"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    </button>
+  );
+}
+
+function CoverageAnalysisSection({
+  kind,
+  title,
+  current,
+  recommended,
+  riskLevel,
+  headingId,
+}: {
+  kind: "health" | "life";
+  title: string;
+  current: number;
+  recommended: number;
+  riskLevel: RiskLevel;
+  headingId: string;
+}) {
+  const shortfall = shortfallForPair({ current, recommended });
+  const maxScale = scaleMaxForCoverage(current, recommended);
+  const fillPct = meterFillPercent(current, maxScale);
+  const currentShort = formatCoverageShort(current);
+  const scaleMinLabel = "₹0";
+  const scaleMaxLabel = formatCoverageShort(maxScale);
+  const ariaMeter = `Scale from ${scaleMinLabel} to ${scaleMaxLabel}. Current coverage ${inr.format(
+    current,
+  )}, about ${Math.round(fillPct)}% along the scale.`;
+
+  const shortfallNarrative =
+    riskLevel === "moderate" ? (
+      kind === "health" ? (
+        <ul className="shortfall__list">
+          <li>Your {currentShort} cover can handle some medical costs.</li>
+          <li>
+            However, a major hospitalisation or multiple treatments in a year
+            could still strain your savings.
+          </li>
+        </ul>
+      ) : (
+        <ul className="shortfall__list">
+          <li>
+            Your current term cover may not be enough to support your family
+            long-term.
+          </li>
+          <li>
+            It may fall short for expenses like education, loans, and daily
+            living.
+          </li>
+        </ul>
+      )
+    ) : riskLevel === "low" ? (
+      kind === "health" ? (
+        <p className="shortfall__prose">
+          Your {currentShort} cover is adequate for most medical needs. Even a
+          major hospitalisation is unlikely to create financial strain.
         </p>
-      </header>
-
-      <div
-        className={`riskCard riskCard--${riskLevel}`}
-        aria-label={`Coverage gap ${inr.format(shortfall)}. Financial risk ${word}.`}
-      >
-        <div className="factStack factStack--inCard">
-          <p className="factStack__line">
-            <span className="factStack__label">Family:</span>
-            <span className="factStack__value">{familySizeLabel}</span>
-          </p>
-          <p className="factStack__line">
-            <span className="factStack__label">Current coverage:</span>
-            <span className="factStack__value">
-              {inr.format(currentCoverageInr)}
-            </span>
-          </p>
-          <p className="factStack__line">
-            <span className="factStack__label">Recommended coverage:</span>
-            <span className="factStack__value">
-              {inr.format(recommendedCoverageInr)}
-            </span>
-          </p>
-        </div>
-
-        <div className="riskCard__tiles">
-          <div className="riskCard__gapTile">
-            <p className="riskCard__gapLabel">Coverage gap</p>
-            <p className="riskCard__gapAmt">{formatGapDisplay(shortfall)}</p>
-          </div>
-          <div className="riskCard__riskTile">
-            <p className="riskCard__riskLabel">Financial risk</p>
-            <p className="riskCard__riskWord">{word}</p>
-          </div>
-        </div>
-
-        <div className="riskCard__insight">
-          <span className="riskCard__insightBar" aria-hidden />
-          <p className="riskCard__insightText">{primaryDriver}</p>
-        </div>
-
-        <p className="riskCard__footer">
-          <FooterShield />
-          <span>FINANCIAL RISK CHECK</span>
-        </p>
-      </div>
-
-      <section
-        className={`analysisCard analysisCard--${riskLevel}`}
-        aria-labelledby="analysis-heading"
-      >
-        <h2 id="analysis-heading" className="analysisCard__title">
-          <AnalysisHeadingIcon kind={heroKind} />
-          <span className="analysisCard__titleText">{analysisTitle}</span>
-        </h2>
-
-        <div className="compare">
-          <div className="compare__col">
-            <span className="compare__label">Current coverage</span>
-            <span className="compare__value">
-              {inr.format(currentCoverageInr)}
-            </span>
-          </div>
-          <div className="compare__divider" aria-hidden />
-          <div className="compare__col">
-            <span className="compare__label">Recommended coverage</span>
-            <span className="compare__value compare__value--emphasis">
-              {inr.format(recommendedCoverageInr)}
-            </span>
-          </div>
-        </div>
-
-        <div
-          className="meter"
-          role="img"
-          aria-label={`Current coverage is about ${Math.round(coveragePct)}% of recommended coverage.`}
-        >
-          <div className="meter__fill" style={{ width: `${coveragePct}%` }} />
-        </div>
-
-        <div
-          className={`shortfall${riskLevel === "low" ? " shortfall--bulletsOnly" : ""}`}
-        >
-          {riskLevel !== "low" ? (
-            <>
-              <p className="shortfall__label">Estimated coverage gap</p>
-              <p className="shortfall__amount">{inr.format(shortfall)}</p>
-            </>
-          ) : null}
-          <ul className="shortfall__list">
+      ) : (
+        <ul className="shortfall__list">
+          <li>Your cover is sufficient to replace your income.</li>
+          <li>
+            It can help your family manage everyday expenses and stay
+            financially stable.
+          </li>
+        </ul>
+      )
+    ) : (
+      <ul className="shortfall__list">
+        {kind === "health" ? (
+          <>
             <li>
               {currentShort} leaves you under-protected for large hospital bills.
             </li>
             <li>
               A single major treatment can result in high out-of-pocket expenses.
             </li>
-          </ul>
+          </>
+        ) : (
+          <>
+            <li>
+              {currentShort} may not fully replace income or cover loans if
+              something happens to you.
+            </li>
+            <li>
+              Dependents could face a funding gap for long-term goals or daily
+              expenses.
+            </li>
+          </>
+        )}
+      </ul>
+    );
+
+  return (
+    <section
+      className={`analysisCard analysisCard--${riskLevel}`}
+      aria-labelledby={headingId}
+    >
+      <h2 id={headingId} className="analysisCard__title">
+        <AnalysisHeadingIcon kind={kind} />
+        <span className="analysisCard__titleText">{title}</span>
+      </h2>
+
+      <div className="compare">
+        <div className="compare__col">
+          <span className="compare__label">Current coverage</span>
+          <span className="compare__value">{inr.format(current)}</span>
         </div>
+        <div className="compare__divider" aria-hidden />
+        <div className="compare__col">
+          <span className="compare__label">Recommended</span>
+          <span className="compare__value compare__value--emphasis">
+            {inr.format(recommended)}
+          </span>
+        </div>
+      </div>
+
+      <div className="meterWrap">
+        <div className="meter" role="img" aria-label={ariaMeter}>
+          <div className="meter__fill" style={{ width: `${fillPct}%` }} />
+        </div>
+        <div className="meterScale" aria-hidden>
+          <span className="meterScale__edge">{scaleMinLabel}</span>
+          <span className="meterScale__edge meterScale__edge--right">
+            {scaleMaxLabel}
+          </span>
+        </div>
+      </div>
+
+      <div
+        className={`shortfall${riskLevel === "low" ? " shortfall--bulletsOnly" : ""}`}
+      >
+        {riskLevel !== "low" ? (
+          <>
+            <p className="shortfall__label">Estimated coverage gap</p>
+            <p className="shortfall__amount">
+              <strong className="shortfall__amountText">
+                {inr.format(shortfall)}
+              </strong>
+            </p>
+          </>
+        ) : null}
+        {shortfallNarrative}
+      </div>
+
+      <AnalysisFamilyLink sectionTitle={title} />
+    </section>
+  );
+}
+
+function BackChevronIcon() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+    >
+      <path
+        d="M15 18l-6-6 6-6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ResultsFirstFold({
+  riskLevel,
+  healthCoverage,
+  lifeCoverage,
+}: ResultsFirstFoldProps) {
+  const word = riskWord(riskLevel);
+  const healthGap = shortfallForPair(healthCoverage);
+  const lifeGap = shortfallForPair(lifeCoverage);
+  const totalShortfall = healthGap + lifeGap;
+
+  return (
+    <article className="firstFold" aria-labelledby="results-heading">
+      <div className="firstFoldTopBar">
+        <button
+          type="button"
+          className="firstFoldBack"
+          aria-label="Back"
+          onClick={() => window.history.back()}
+        >
+          <BackChevronIcon />
+        </button>
+        <h1 id="results-heading" className="firstFoldTopBar__title">
+          Financial risk report
+        </h1>
+      </div>
+
+      <section
+        className="firstFoldHero"
+        aria-label={`Financial risk ${word}. ${formatGapTableValue(totalShortfall)} total coverage gap.`}
+      >
+        <p className="firstFoldHero__lead">
+          Your family&apos;s financial risk is
+        </p>
+        <p
+          className={`firstFoldHero__level firstFoldHero__level--${riskLevel}`}
+        >
+          {word}
+        </p>
+
+        <div className="firstFoldHero__visual" aria-hidden>
+          <span className="firstFoldHero__visualLabel">VISUAL</span>
+        </div>
+
+        {totalShortfall > 0 ? (
+          <div className="firstFoldHero__explain">
+            <p className="firstFoldHero__costLine">
+              {emergencyLeadCopy(riskLevel)}{" "}
+              <span className="firstFoldHero__costAmount">
+                {formatCoverageShort(totalShortfall)}
+              </span>
+            </p>
+          </div>
+        ) : (
+          <p className="firstFoldHero__adequate">
+            You have adequate coverage. It can take care of medical or life
+            emergencies without affecting your savings.
+          </p>
+        )}
       </section>
 
-      <p className="trust">
-        Estimates use your inputs and typical costs in {cityLabel}.{" "}
-        <button type="button" className="trust__link">
-          How we calculated this
-        </button>
-      </p>
+      <div id="analysis-coverage">
+        <CoverageAnalysisSection
+          kind="health"
+          title="Health coverage analysis"
+          current={healthCoverage.current}
+          recommended={healthCoverage.recommended}
+          riskLevel={riskLevel}
+          headingId="analysis-heading-health"
+        />
+
+        <CoverageAnalysisSection
+          kind="life"
+          title="Life coverage analysis"
+          current={lifeCoverage.current}
+          recommended={lifeCoverage.recommended}
+          riskLevel={riskLevel}
+          headingId="analysis-heading-life"
+        />
+      </div>
 
       <style>{`
         .firstFold {
           width: 100%;
           max-width: 420px;
-          background: var(--surface);
-          border-radius: calc(var(--radius) + 4px);
-          box-shadow: var(--shadow);
-          padding: 26px 22px 24px;
-          border: 1px solid var(--border);
+          background: var(--color-white);
+          border-radius: var(--radius-card);
+          box-shadow: var(--shadow-card);
+          padding: 18px 22px 24px;
+          border: 1px solid var(--color-border);
         }
 
-        .firstFold__header {
-          margin-bottom: 18px;
-        }
-
-        .firstFold__title {
-          margin: 0 0 8px;
-          font-size: 20px;
-          font-weight: 700;
-          letter-spacing: -0.02em;
-          line-height: 1.25;
-          color: var(--text);
-        }
-
-        .firstFold__subhead {
-          margin: 0;
-          font-size: 14px;
-          color: var(--muted);
-          line-height: 1.5;
-        }
-
-        .factStack {
-          border: none;
-          border-radius: 12px;
-          padding: 12px 14px;
-          background: #faf8ff;
-        }
-
-        .factStack--inCard {
-          margin: 0 0 18px;
-        }
-
-        .factStack__line {
-          margin: 0;
-          padding: 8px 0;
-          font-size: 13px;
-          line-height: 1.45;
-          color: var(--text);
-          border-bottom: 1px solid var(--border);
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 12px;
-        }
-
-        .factStack__line:first-child {
-          padding-top: 0;
-        }
-
-        .factStack__line:last-child {
-          border-bottom: none;
-          padding-bottom: 0;
-        }
-
-        .factStack__label {
-          flex-shrink: 0;
-          font-weight: 600;
-          color: var(--muted);
-          text-align: left;
-        }
-
-        .factStack__value {
-          min-width: 0;
-          font-weight: 600;
-          color: var(--text);
-          text-align: right;
-          overflow-wrap: anywhere;
-          word-break: break-word;
-        }
-
-        .riskCard {
-          border-radius: var(--radius);
-          padding: 18px 16px 16px;
-          margin-bottom: 18px;
-          border: 1px solid var(--border);
-          background: #ffffff;
-        }
-
-        .riskCard--high {
-          border-color: #c4b5fd;
-          box-shadow: 0 4px 20px rgb(91 33 182 / 0.09);
-        }
-
-        .riskCard--moderate {
-          border-color: var(--border);
-          box-shadow: 0 4px 18px rgb(91 33 182 / 0.07);
-        }
-
-        .riskCard--low {
-          border-color: var(--border);
-          box-shadow: 0 4px 16px rgb(22 101 52 / 0.1);
-        }
-
-        .riskCard__tiles {
+        .firstFoldTopBar {
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 12px;
-          margin-bottom: 16px;
+          grid-template-columns: 2.5rem minmax(0, 1fr);
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 18px;
         }
 
-        .riskCard__riskTile {
-          position: relative;
-          border-radius: 12px;
-          padding: 12px 12px 14px;
-          min-height: 88px;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-start;
-          color: #ffffff;
-        }
-
-        .riskCard--high .riskCard__riskTile {
-          background: linear-gradient(145deg, #fca5a5 0%, #f87171 38%, #dc2626 100%);
-        }
-
-        .riskCard--moderate .riskCard__riskTile {
-          background: linear-gradient(145deg, #fdba74 0%, #fb923c 42%, #ea580c 100%);
-        }
-
-        .riskCard--low .riskCard__riskTile {
-          background: linear-gradient(145deg, #4ade80 0%, #22c55e 42%, #15803d 100%);
-        }
-
-        .riskCard__riskLabel {
-          margin: 0;
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.06em;
-          text-transform: uppercase;
-          opacity: 0.95;
-        }
-
-        .riskCard__riskWord {
-          margin: 6px 0 0;
-          font-size: 22px;
-          font-weight: 800;
-          letter-spacing: 0.02em;
-          line-height: 1.05;
-        }
-
-        .riskCard__gapTile {
-          border-radius: 12px;
-          border: 1px solid #e2e8f0;
-          background: #ffffff;
-          padding: 12px 12px 14px;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-start;
-          min-height: 88px;
-        }
-
-        .riskCard--high .riskCard__gapTile {
-          background: #fef2f2;
-          border-color: #fecaca;
-        }
-
-        .riskCard--moderate .riskCard__gapTile {
-          background: #fffaf5;
-          border-color: #ffe4d4;
-        }
-
-        .riskCard--low .riskCard__gapTile {
-          background: #ecfdf5;
-          border-color: #86efac;
-        }
-
-        .riskCard__gapLabel {
-          margin: 0;
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-          color: var(--muted);
-        }
-
-        .riskCard__gapAmt {
-          margin: 6px 0 0;
-          font-size: 22px;
-          font-weight: 800;
-          letter-spacing: -0.02em;
-          line-height: 1.05;
-          color: #dc2626;
-        }
-
-        .riskCard--high .riskCard__gapAmt {
-          color: #dc2626;
-        }
-
-        .riskCard--moderate .riskCard__gapAmt {
-          color: #f97316;
-        }
-
-        .riskCard--low .riskCard__gapAmt {
-          color: #166534;
-        }
-
-        .riskCard__insight {
-          display: flex;
-          gap: 12px;
-          align-items: stretch;
-          margin-bottom: 14px;
-        }
-
-        .riskCard__insightBar {
-          width: 4px;
-          flex-shrink: 0;
-          border-radius: 4px;
-          background: #dc2626;
-        }
-
-        .riskCard--high .riskCard__insightBar {
-          background: #ef4444;
-        }
-
-        .riskCard--moderate .riskCard__insightBar {
-          background: #f97316;
-        }
-
-        .riskCard--low .riskCard__insightBar {
-          background: #22c55e;
-        }
-
-        .riskCard__insightText {
-          margin: 0;
-          flex: 1;
-          font-size: 14px;
-          line-height: 1.5;
-          font-weight: 500;
-          color: var(--text);
-        }
-
-        .riskCard__footer {
-          margin: 0;
+        .firstFoldBack {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: #94a3b8;
+          width: 2.5rem;
+          height: 2.5rem;
+          margin: 0;
+          padding: 0;
+          border: none;
+          border-radius: 10px;
+          background: transparent;
+          color: var(--color-text-primary);
+          cursor: pointer;
         }
 
-        .riskCard__footerIcon {
-          flex-shrink: 0;
-          color: #94a3b8;
+        .firstFoldBack:active {
+          transform: scale(0.96);
+        }
+
+        .firstFoldBack:focus-visible {
+          outline: 2px solid var(--color-primary);
+          outline-offset: 2px;
+        }
+
+        .firstFoldTopBar__title {
+          margin: 0;
+          min-width: 0;
+          font-size: 16px;
+          line-height: 1.25;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          color: var(--color-text-primary);
+          text-align: left;
+        }
+
+        .firstFoldHero {
+          text-align: center;
+          margin-bottom: 14px;
+        }
+
+        .firstFoldHero__lead {
+          margin: 0 0 8px;
+          font-size: 17px;
+          font-weight: 600;
+          line-height: 1.4;
+          letter-spacing: -0.01em;
+          color: var(--color-text-primary);
+        }
+
+        .firstFoldHero__level {
+          margin: 0 0 16px;
+          font-size: clamp(1.625rem, 6.5vw, 2.125rem);
+          font-weight: 800;
+          line-height: 1.05;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+        }
+
+        .firstFoldHero__level--high {
+          color: #ea580c;
+        }
+
+        .firstFoldHero__level--moderate {
+          color: #d97706;
+        }
+
+        .firstFoldHero__level--low {
+          color: var(--color-success-text);
+        }
+
+        .firstFoldHero__explain {
+          margin: 0;
+        }
+
+        .firstFoldHero__costLine {
+          margin: 0;
+          padding: 0 10px;
+          font-size: 16px;
+          font-weight: 600;
+          line-height: 1.45;
+          letter-spacing: -0.015em;
+          color: var(--color-text-primary);
+        }
+
+        .firstFoldHero__costAmount {
+          display: inline;
+          font-size: 1.2em;
+          font-weight: 800;
+          letter-spacing: -0.02em;
+          font-variant-numeric: tabular-nums;
+          color: var(--color-text-primary);
+        }
+
+        .firstFoldHero__adequate {
+          margin: 0;
+          padding: 0 10px;
+          font-size: 16px;
+          font-weight: 600;
+          line-height: 1.5;
+          letter-spacing: -0.015em;
+          color: var(--color-text-primary);
+        }
+
+        .firstFoldHero__visual {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: min(104px, 32vw);
+          aspect-ratio: 1;
+          margin: 0 auto 16px;
+          border-radius: 50%;
+          background: rgba(155, 126, 255, 0.55);
+          box-shadow: none;
+        }
+
+        .firstFoldHero__visualLabel {
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.1em;
+          color: rgba(255, 255, 255, 0.92);
         }
 
         .analysisCard {
-          border: 1px solid var(--border);
-          border-radius: var(--radius);
-          padding: 18px 16px 18px;
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-inset);
+          padding: 18px 16px 0;
           margin-bottom: 16px;
-          background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
+          background: var(--color-white);
+          box-shadow: var(--shadow-card);
         }
 
         .analysisCard__title {
           margin: 0 0 16px;
           font-size: 15px;
-          font-weight: 700;
+          font-weight: 600;
           display: flex;
           align-items: center;
           gap: 10px;
           line-height: 1.3;
+          color: var(--color-text-primary);
         }
 
         .analysisCard__headingIcon {
@@ -535,6 +561,9 @@ export function ResultsFirstFold({
 
         .analysisCard__headingIcon--badge {
           display: block;
+          width: auto;
+          height: 26px;
+          object-fit: contain;
         }
 
         .analysisCard__titleText {
@@ -542,12 +571,51 @@ export function ResultsFirstFold({
           min-width: 0;
         }
 
+        .analysisCard__familyLink {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+          margin: 4px 0 0;
+          padding: 14px 0 18px;
+          border: none;
+          border-top: 1px solid var(--color-border-subtle);
+          background: transparent;
+          font: inherit;
+          cursor: pointer;
+          text-align: left;
+          color: var(--color-text-primary);
+          border-radius: 0 0 var(--radius-inset) var(--radius-inset);
+        }
+
+        .analysisCard__familyLink:active {
+          transform: scale(0.97);
+        }
+
+        .analysisCard__familyLink:focus-visible {
+          outline: 2px solid var(--color-primary);
+          outline-offset: 2px;
+        }
+
+        .analysisCard__familyLinkLabel {
+          font-size: var(--font-body-sm-size);
+          font-weight: 700;
+          line-height: var(--font-body-sm-line);
+          padding-right: 12px;
+        }
+
+        .analysisCard__familyLinkChev {
+          flex-shrink: 0;
+          display: flex;
+          color: var(--color-text-primary);
+        }
+
         .compare {
           display: grid;
           grid-template-columns: 1fr auto 1fr;
           gap: 12px;
           align-items: stretch;
-          margin-bottom: 16px;
+          margin-bottom: 12px;
         }
 
         .compare__col {
@@ -559,14 +627,14 @@ export function ResultsFirstFold({
         }
 
         .compare__label {
-          font-size: 10px;
+          font-size: var(--font-label-md-size);
+          line-height: var(--font-label-md-line);
           font-weight: 600;
           text-transform: uppercase;
           letter-spacing: 0.03em;
-          color: var(--muted);
-          white-space: nowrap;
+          color: var(--color-text-secondary);
+          white-space: normal;
           text-align: left;
-          line-height: 1.25;
         }
 
         .compare__value {
@@ -575,16 +643,18 @@ export function ResultsFirstFold({
           font-weight: 700;
           letter-spacing: -0.02em;
           text-align: left;
-          white-space: nowrap;
-          line-height: 1.2;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+          line-height: 1.25;
         }
 
         .compare__value--emphasis {
-          color: #212121;
+          color: var(--color-text-primary);
         }
 
         .analysisCard--high .compare__col:first-of-type .compare__value {
-          color: #dc2626;
+          color: var(--color-error);
         }
 
         .analysisCard--moderate .compare__col:first-of-type .compare__value {
@@ -592,108 +662,98 @@ export function ResultsFirstFold({
         }
 
         .analysisCard--low .compare__col:first-of-type .compare__value {
-          color: #15803d;
+          color: var(--color-success-text);
         }
 
         .compare__divider {
           width: 1px;
           align-self: stretch;
-          background: var(--border);
+          background: var(--color-border-subtle);
           margin-top: 0;
+        }
+
+        .meterWrap {
+          margin-bottom: 16px;
         }
 
         .meter {
           height: 10px;
           border-radius: 999px;
-          background: #e2e8f0;
+          background: #e5e5e5;
           overflow: hidden;
-          margin-bottom: 16px;
+          margin-bottom: 6px;
         }
 
         .meter__fill {
           height: 100%;
           border-radius: 999px;
           transition: width 0.4s ease;
+          background: linear-gradient(
+            90deg,
+            #ff7676 0%,
+            #ffa069 25%,
+            #ffb84d 50%,
+            #d9e03d 75%,
+            #82e352 100%
+          );
         }
 
-        .analysisCard--high .meter__fill {
-          background: linear-gradient(90deg, #fca5a5, #ef4444);
+        .meterScale {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          font-size: 11px;
+          font-weight: 600;
+          color: var(--color-text-secondary);
+          line-height: 1.2;
         }
 
-        .analysisCard--moderate .meter__fill {
-          background: linear-gradient(90deg, #fdba74, #fb923c);
-        }
-
-        .analysisCard--low .meter__fill {
-          background: linear-gradient(90deg, #4ade80 0%, #22c55e 55%, #15803d 100%);
+        .meterScale__edge--right {
+          text-align: right;
         }
 
         .shortfall {
-          border-radius: 12px;
+          border-radius: var(--radius-inset);
           padding: 12px 14px;
-        }
-
-        .analysisCard--high .shortfall {
-          background: #fef2f2;
-          border: 1px solid #fecaca;
+          margin-bottom: 0;
+          background: var(--color-card-bg);
+          border: 1px solid var(--color-border-subtle);
         }
 
         .analysisCard--high .shortfall__label {
-          color: #b91c1c;
+          color: var(--color-text-secondary);
         }
 
-        .analysisCard--high .shortfall__amount {
-          color: #dc2626;
-        }
-
-        .analysisCard--high .shortfall__list {
-          color: #7f1d1d;
-        }
-
-        .analysisCard--high .shortfall__list li::marker {
-          color: #ef4444;
-        }
-
-        .analysisCard--moderate .shortfall {
-          background: #fffaf6;
-          border: 1px solid #ffe8dc;
+        .analysisCard--high .shortfall__amount,
+        .analysisCard--high .shortfall__amountText {
+          color: var(--color-error);
         }
 
         .analysisCard--moderate .shortfall__label {
-          color: #b45309;
+          color: var(--color-text-secondary);
         }
 
-        .analysisCard--moderate .shortfall__amount {
-          color: #c2410c;
-        }
-
-        .analysisCard--moderate .shortfall__list {
-          color: #92400e;
-        }
-
-        .analysisCard--moderate .shortfall__list li::marker {
+        .analysisCard--moderate .shortfall__amount,
+        .analysisCard--moderate .shortfall__amountText {
           color: #ea580c;
         }
 
-        .analysisCard--low .shortfall {
-          background: #ecfdf5;
-          border: 1px solid #86efac;
-        }
-
         .analysisCard--low .shortfall__label {
-          color: #166534;
+          color: var(--color-text-secondary);
         }
 
-        .analysisCard--low .shortfall__amount {
-          color: #15803d;
+        .analysisCard--low .shortfall__amount,
+        .analysisCard--low .shortfall__amountText {
+          color: var(--color-success-text);
         }
 
-        .analysisCard--low .shortfall__list {
-          color: #14532d;
+        .analysisCard .shortfall__list {
+          color: var(--color-text-secondary);
         }
 
-        .analysisCard--low .shortfall__list li::marker {
-          color: #22c55e;
+        .analysisCard .shortfall__list li::marker {
+          color: var(--color-text-secondary);
         }
 
         .shortfall__label {
@@ -707,8 +767,12 @@ export function ResultsFirstFold({
         .shortfall__amount {
           margin: 0 0 8px;
           font-size: 18px;
-          font-weight: 800;
-          letter-spacing: -0.03em;
+          line-height: 1.25;
+        }
+
+        .shortfall__amountText {
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
         }
 
         .shortfall__list {
@@ -727,10 +791,18 @@ export function ResultsFirstFold({
 
         .shortfall__list li::marker {
           font-size: 0.85em;
+          color: var(--color-text-secondary);
         }
 
         .shortfall__list li:last-child {
           margin-bottom: 0;
+        }
+
+        .shortfall__prose {
+          margin: 0;
+          font-size: 12px;
+          line-height: 1.55;
+          color: var(--color-text-secondary);
         }
 
         .shortfall--bulletsOnly {
@@ -740,29 +812,6 @@ export function ResultsFirstFold({
 
         .shortfall--bulletsOnly .shortfall__list {
           margin-top: 0;
-        }
-
-        .trust {
-          margin: 0;
-          font-size: 12px;
-          color: var(--muted);
-          line-height: 1.5;
-        }
-
-        .trust__link {
-          padding: 0;
-          border: none;
-          background: none;
-          color: #6d28d9;
-          font: inherit;
-          font-weight: 600;
-          text-decoration: underline;
-          text-underline-offset: 2px;
-          cursor: pointer;
-        }
-
-        .trust__link:hover {
-          color: #5b21b6;
         }
       `}</style>
     </article>
